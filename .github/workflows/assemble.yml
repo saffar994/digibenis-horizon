@@ -1,0 +1,57 @@
+name: Assemble uploaded chunks
+
+on:
+  push:
+    paths:
+      - '.upload/READY'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          U=.upload
+          if [ ! -d "$U" ]; then echo "no .upload directory; nothing to do"; exit 0; fi
+          catparts() {
+            local dir="$U/$1"; shift
+            ls "$dir"/part-*.txt >/dev/null
+            cat "$dir"/part-*.txt
+          }
+          catparts build.mjs | base64 -d | gunzip > scripts/build.mjs
+          catparts issues.mjs | base64 -d | gunzip > src/data/issues.mjs
+          catparts style.css | base64 -d | gunzip > assets/css/style.css
+          mkdir -p assets/img/covers assets/fonts
+          catparts 01-rider.webp | base64 -d > assets/img/covers/01-rider.webp
+          catparts 02-jars.webp | base64 -d > assets/img/covers/02-jars.webp
+          catparts 03-hourglass.webp | base64 -d > assets/img/covers/03-hourglass.webp
+          catparts 04-scale.webp | base64 -d > assets/img/covers/04-scale.webp
+          catparts og-cover.jpg | base64 -d > assets/img/og-cover.jpg
+          catparts apple-touch-icon.png | base64 -d > assets/img/apple-touch-icon.png
+          if [ ! -s assets/fonts/Vazirmatn-Variable.woff2 ]; then
+            curl -fsSL --retry 3 -o assets/fonts/Vazirmatn-Variable.woff2 "https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/fonts/webfonts/Vazirmatn%5Bwght%5D.woff2"
+          fi
+          if [ ! -s assets/fonts/CormorantGaramond-Italic.woff2 ]; then
+            curl -fsSL --retry 3 -o assets/fonts/CormorantGaramond-Italic.woff2 "https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.2.5/files/cormorant-garamond-latin-700-italic.woff2"
+          fi
+          for f in scripts/build.mjs src/data/issues.mjs assets/css/style.css assets/img/og-cover.jpg assets/img/apple-touch-icon.png assets/img/covers/01-rider.webp assets/img/covers/02-jars.webp assets/img/covers/03-hourglass.webp assets/img/covers/04-scale.webp assets/fonts/Vazirmatn-Variable.woff2 assets/fonts/CormorantGaramond-Italic.woff2; do
+            test -s "$f"
+          done
+          svg_check=$(head -c 3 assets/img/favicon.svg)
+          echo "favicon starts: $svg_check"
+          node scripts/build.mjs
+          test -s dist/index.html
+          test -s dist/assets/fonts/Vazirmatn-Variable.woff2
+          test -s dist/assets/css/style.css
+          rm -rf "$U" dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; else git commit -m "feat: add generator sources, styles, fonts and images" && git push; fi
