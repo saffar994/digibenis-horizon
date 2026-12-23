@@ -1,0 +1,39 @@
+name: Add issue 05 to DigiBenis Horizon
+
+on:
+  push:
+    paths:
+      - '.github/workflows/add-issue-05.yml'
+      - 'src/data/issue-05.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  add-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add issue 05 and cover
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -o assets/img/covers/05-emergency-fund.jpg "https://digibenis.ir/wp-content/uploads/2026/12/emergency-cover-color.jpg"
+          node - <<'NODE'
+          const fs = require('fs');
+          const p = 'src/data/issues.mjs';
+          let s = fs.readFileSync(p, 'utf8');
+          if (!s.includes("issue-05.mjs")) {
+            s = "import { issue05 } from './issue-05.mjs';\n" + s.replace("export const issues = [\n", "export const issues = [\n  issue05,\n");
+          }
+          fs.writeFileSync(p, s);
+          NODE
+          node scripts/build.mjs
+          test -s dist/issues/emergency-fund-how-much-to-keep/index.html
+          grep -q 'صندوق اضطراری' dist/index.html
+          rm -rf dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/issues.mjs assets/img/covers/05-emergency-fund.jpg
+          if git diff --cached --quiet; then echo "nothing to commit"; else git commit -m "feat: add issue 05 emergency fund" && git push; fi
