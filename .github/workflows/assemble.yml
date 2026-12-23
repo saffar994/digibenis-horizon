@@ -26,15 +26,14 @@ jobs:
             cat "$dir"/part-*.txt
           }
           mkdir -p scripts src/data assets/css assets/img/covers assets/fonts
-          catparts build.mjs | base64 -d | gunzip > scripts/build.mjs
-          catparts issues.mjs | base64 -d | gunzip > src/data/issues.mjs
-          catparts style.css | base64 -d | gunzip > assets/css/style.css
-          catparts 01-rider.webp | base64 -d > assets/img/covers/01-rider.webp
-          catparts 02-jars.webp | base64 -d > assets/img/covers/02-jars.webp
-          catparts 03-hourglass.webp | base64 -d > assets/img/covers/03-hourglass.webp
-          catparts 04-scale.webp | base64 -d > assets/img/covers/04-scale.webp
-          catparts og-cover.jpg | base64 -d > assets/img/og-cover.jpg
-          catparts apple-touch-icon.png | base64 -d > assets/img/apple-touch-icon.png
+          if [ -d "$U/build.mjs" ]; then catparts build.mjs | base64 -d | gunzip > scripts/build.mjs; fi
+          if [ -d "$U/issues.mjs" ]; then catparts issues.mjs | base64 -d | gunzip > src/data/issues.mjs; fi
+          if [ -d "$U/style.css" ]; then catparts style.css | base64 -d | gunzip > assets/css/style.css; fi
+          for c in 01-rider 02-jars 03-hourglass 04-scale; do
+            if [ -d "$U/$c.webp" ]; then catparts "$c.webp" | base64 -d > "assets/img/covers/$c.webp"; fi
+          done
+          if [ -d "$U/og-cover.jpg" ]; then catparts og-cover.jpg | base64 -d > assets/img/og-cover.jpg; fi
+          if [ -d "$U/apple-touch-icon.png" ]; then catparts apple-touch-icon.png | base64 -d > assets/img/apple-touch-icon.png; fi
           if [ ! -s assets/fonts/Vazirmatn-Variable.woff2 ]; then
             curl -fsSL --retry 3 -o assets/fonts/Vazirmatn-Variable.woff2 "https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/fonts/webfonts/Vazirmatn%5Bwght%5D.woff2"
           fi
