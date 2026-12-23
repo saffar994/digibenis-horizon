@@ -1,0 +1,13 @@
+{
+  "name": "digibenis-horizon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DigiBenis Horizon — static Persian RTL site about financial literacy",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
