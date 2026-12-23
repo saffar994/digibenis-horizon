@@ -1,8 +1,10 @@
+import { issue05 } from './issue-05.mjs';
 // شماره‌های DigiBenis Horizon
 // برای افزودن شماره‌ی جدید، یک شیء با همان ساختار به ابتدای آرایه اضافه کنید.
 // ترتیب نمایش در سایت بر اساس همین آرایه است (جدیدترین شماره اول).
 
 export const issues = [
+  issue05,
   {
     slug: 'from-delivery-rider-to-building-assets',
     number: '۰۱',
