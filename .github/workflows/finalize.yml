@@ -1,0 +1,54 @@
+name: Finalize project files
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.tmp-chunks/**'
+      - '.github/workflows/finalize.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  finalize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch static assets and assemble chunks
+        env:
+          BASE: https://pv-b01f5513c333-a37l-abf5acca-bcb3-47fa-aee6-85ee7dbd1378.freebuff.site
+        run: |
+          set -euo pipefail
+          get() {
+            local rel="$1"
+            if [ -s "$rel" ]; then echo "exists: $rel"; return 0; fi
+            mkdir -p "$(dirname "$rel")"
+            curl -fsSL --retry 3 --retry-delay 2 "$BASE/$rel" -o "$rel"
+            echo "fetched: $rel ($(wc -c < "$rel") bytes)"
+          }
+          get assets/css/style.css
+          get assets/fonts/Vazirmatn-Variable.woff2
+          get assets/fonts/CormorantGaramond-Italic.woff2
+          get assets/img/covers/01-rider.webp
+          get assets/img/covers/02-jars.webp
+          get assets/img/covers/03-hourglass.webp
+          get assets/img/covers/04-scale.webp
+          get assets/img/og-cover.jpg
+          get assets/img/apple-touch-icon.png
+          for name in build issues; do
+            dir=".tmp-chunks/$name"
+            if [ -d "$dir" ] && ls "$dir" >/dev/null 2>&1; then
+              case "$name" in
+                build) out="scripts/build.mjs" ;;
+                issues) out="src/data/issues.mjs" ;;
+              esac
+              cat "$dir"/* > "$out"
+              echo "assembled: $out ($(wc -c < "$out") bytes)"
+              rm -rf "$dir"
+            fi
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; else git commit -m "chore: add static assets and generator sources" && git push; fi
