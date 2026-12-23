@@ -25,10 +25,10 @@ jobs:
             ls "$dir"/part-*.txt >/dev/null
             cat "$dir"/part-*.txt
           }
+          mkdir -p scripts src/data assets/css assets/img/covers assets/fonts
           catparts build.mjs | base64 -d | gunzip > scripts/build.mjs
           catparts issues.mjs | base64 -d | gunzip > src/data/issues.mjs
           catparts style.css | base64 -d | gunzip > assets/css/style.css
-          mkdir -p assets/img/covers assets/fonts
           catparts 01-rider.webp | base64 -d > assets/img/covers/01-rider.webp
           catparts 02-jars.webp | base64 -d > assets/img/covers/02-jars.webp
           catparts 03-hourglass.webp | base64 -d > assets/img/covers/03-hourglass.webp
@@ -44,8 +44,6 @@ jobs:
           for f in scripts/build.mjs src/data/issues.mjs assets/css/style.css assets/img/og-cover.jpg assets/img/apple-touch-icon.png assets/img/covers/01-rider.webp assets/img/covers/02-jars.webp assets/img/covers/03-hourglass.webp assets/img/covers/04-scale.webp assets/fonts/Vazirmatn-Variable.woff2 assets/fonts/CormorantGaramond-Italic.woff2; do
             test -s "$f"
           done
-          svg_check=$(head -c 3 assets/img/favicon.svg)
-          echo "favicon starts: $svg_check"
           node scripts/build.mjs
           test -s dist/index.html
           test -s dist/assets/fonts/Vazirmatn-Variable.woff2
